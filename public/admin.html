@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard — LearnStack</title>
+  <meta name="description" content="Admin dashboard — view registered users and contact submissions.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-brand">⚡ LearnStack</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="dashboard.html">Dashboard</a></li>
+      <li><a href="admin.html">Admin</a></li>
+      <li><a href="#" onclick="logout(); return false;">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="mb-8">
+      <h1>Admin Dashboard 🛠️</h1>
+      <p class="text-muted">View all registered users and contact form submissions</p>
+    </div>
+
+    <!-- ── Registered Users Table ──────────────────────────────── -->
+    <div class="card mb-8">
+      <h2>👥 Registered Users</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Username</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Joined</th>
+            </tr>
+          </thead>
+          <tbody id="usersBody">
+            <tr><td colspan="5" class="text-muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── Contact Submissions Table ───────────────────────────── -->
+    <div class="card">
+      <h2>📬 Contact Submissions</h2>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Message</th>
+              <th>Submitted</th>
+            </tr>
+          </thead>
+          <tbody id="contactsBody">
+            <tr><td colspan="5" class="text-muted">Loading…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const token = localStorage.getItem('token');
+    const user  = JSON.parse(localStorage.getItem('user') || 'null');
+
+    // ── Guard: must be logged in ────────────────────────────────
+    if (!token || !user) {
+      window.location.href = 'login.html';
+    }
+
+    // ── Guard: must be admin ────────────────────────────────────
+    // Client-side check for UX; the real protection is the requireAdmin
+    // middleware on the backend — the API would still block non-admins.
+    if (user && user.role !== 'admin') {
+      alert('Access denied. Admin only.');
+      window.location.href = 'dashboard.html';
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'index.html';
+    }
+
+    // Format a UTC date string into a readable local time
+    function formatDate(dateStr) {
+      return new Date(dateStr).toLocaleString();
+    }
+
+    // ── Fetch and render users ──────────────────────────────────
+    async function loadUsers() {
+      try {
+        // We send the JWT in the Authorization header.
+        // The server's requireAdmin middleware reads and verifies it.
+        const res   = await fetch('/api/admin/users', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const users = await res.json();
+
+        if (!res.ok) {
+          document.getElementById('usersBody').innerHTML =
+            `<tr><td colspan="5" style="color:var(--error)">${users.error}</td></tr>`;
+          return;
+        }
+
+        if (users.length === 0) {
+          document.getElementById('usersBody').innerHTML =
+            '<tr><td colspan="5" class="text-muted">No users yet</td></tr>';
+          return;
+        }
+
+        // Build table rows from the array of user objects
+        document.getElementById('usersBody').innerHTML = users.map(u => `
+          <tr>
+            <td>${u.id}</td>
+            <td>${u.username}</td>
+            <td>${u.email}</td>
+            <td><span class="badge badge-${u.role}">${u.role}</span></td>
+            <td>${formatDate(u.created_at)}</td>
+          </tr>
+        `).join('');
+
+      } catch (err) {
+        document.getElementById('usersBody').innerHTML =
+          '<tr><td colspan="5" style="color:var(--error)">Failed to load users</td></tr>';
+      }
+    }
+
+    // ── Fetch and render contacts ───────────────────────────────
+    async function loadContacts() {
+      try {
+        const res      = await fetch('/api/admin/contacts', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const contacts = await res.json();
+
+        if (!res.ok) {
+          document.getElementById('contactsBody').innerHTML =
+            `<tr><td colspan="5" style="color:var(--error)">${contacts.error}</td></tr>`;
+          return;
+        }
+
+        if (contacts.length === 0) {
+          document.getElementById('contactsBody').innerHTML =
+            '<tr><td colspan="5" class="text-muted">No submissions yet</td></tr>';
+          return;
+        }
+
+        document.getElementById('contactsBody').innerHTML = contacts.map(c => `
+          <tr>
+            <td>${c.id}</td>
+            <td>${c.name}</td>
+            <td>${c.email}</td>
+            <td style="max-width:280px; word-break:break-word">${c.message}</td>
+            <td>${formatDate(c.created_at)}</td>
+          </tr>
+        `).join('');
+
+      } catch (err) {
+        document.getElementById('contactsBody').innerHTML =
+          '<tr><td colspan="5" style="color:var(--error)">Failed to load contacts</td></tr>';
+      }
+    }
+
+    // Load both tables when the page opens
+    loadUsers();
+    loadContacts();
+  </script>
+
+</body>
+</html>

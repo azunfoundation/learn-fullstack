@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — LearnStack</title>
+  <meta name="description" content="Sign in to your LearnStack account.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-brand">⚡ LearnStack</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="register.html">Register</a></li>
+      <li><a href="login.html">Login</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="card card-sm">
+      <h2>Welcome Back</h2>
+      <p class="text-muted mb-8">Sign in to continue</p>
+
+      <div id="message" class="alert" role="alert"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Your password" required autocomplete="current-password">
+        </div>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Sign In</button>
+      </form>
+
+      <p class="text-center text-muted mt-4">
+        Don't have an account? <a href="register.html">Register</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    if (localStorage.getItem('token')) {
+      window.location.href = 'dashboard.html';
+    }
+
+    const form      = document.getElementById('loginForm');
+    const msgEl     = document.getElementById('message');
+    const submitBtn = document.getElementById('submitBtn');
+
+    function showMessage(text, type) {
+      msgEl.textContent = text;
+      msgEl.className   = `alert alert-${type} show`;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      submitBtn.textContent = 'Signing in…';
+      submitBtn.disabled    = true;
+
+      try {
+        // ── Send POST /api/login ─────────────────────────────────
+        const response = await fetch('/api/login', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showMessage(data.error, 'error');
+          return;
+        }
+
+        // Store the token and user info
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user',  JSON.stringify(data.user));
+
+        showMessage('Login successful! Redirecting…', 'success');
+
+        // Redirect admin to admin page, regular user to dashboard
+        setTimeout(() => {
+          window.location.href = data.user.role === 'admin' ? 'admin.html' : 'dashboard.html';
+        }, 1000);
+
+      } catch (err) {
+        showMessage('Could not connect to the server. Try again.', 'error');
+      } finally {
+        submitBtn.textContent = 'Sign In';
+        submitBtn.disabled    = false;
+      }
+    });
+  </script>
+
+</body>
+</html>

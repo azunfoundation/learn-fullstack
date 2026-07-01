@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard — LearnStack</title>
+  <meta name="description" content="Your personal LearnStack dashboard.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-brand">⚡ LearnStack</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li id="navAdmin" style="display:none"><a href="admin.html">Admin</a></li>
+      <li><a href="#" onclick="logout(); return false;">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="card card-sm">
+      <!-- Greeting — filled by JS -->
+      <h2>👋 Hello, <span id="usernameDisplay">…</span></h2>
+      <p class="text-muted mb-8">You are successfully logged in</p>
+
+      <!-- User info rows -->
+      <div id="userInfo">
+        <div class="info-row">
+          <span class="info-label">Username</span>
+          <span class="info-value" id="infoUsername">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Email</span>
+          <span class="info-value" id="infoEmail">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-label">Role</span>
+          <span class="info-value" id="infoRole">—</span>
+        </div>
+      </div>
+
+      <div class="mt-8">
+        <a href="contact.html" class="btn btn-outline mb-4">📬 Send a Message</a>
+        <button onclick="logout()" class="btn btn-danger">Logout</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // ── Guard: redirect to login if no token ────────────────────
+    // This is "client-side route protection".
+    // NOTE: real protection happens on the backend (JWT middleware).
+    // This is just for UX — to redirect the user quickly.
+    const token = localStorage.getItem('token');
+    const user  = JSON.parse(localStorage.getItem('user') || 'null');
+
+    if (!token || !user) {
+      window.location.href = 'login.html';
+    } else {
+      // ── Populate page with user data from localStorage ──────────
+      // We stored this when the user logged in — no extra API call needed.
+      document.getElementById('usernameDisplay').textContent = user.username;
+      document.getElementById('infoUsername').textContent    = user.username;
+      document.getElementById('infoEmail').textContent       = user.email;
+
+      // Show a coloured badge for the role
+      const badge = user.role === 'admin'
+        ? '<span class="badge badge-admin">Admin</span>'
+        : '<span class="badge badge-user">User</span>';
+      document.getElementById('infoRole').innerHTML = badge;
+
+      // Show the Admin nav link only for admins
+      if (user.role === 'admin') {
+        document.getElementById('navAdmin').style.display = 'list-item';
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'index.html';
+    }
+  </script>
+
+</body>
+</html>

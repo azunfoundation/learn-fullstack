@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Register — LearnStack</title>
+  <meta name="description" content="Create a new LearnStack account.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-brand">⚡ LearnStack</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="register.html">Register</a></li>
+      <li><a href="login.html">Login</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="card card-sm">
+      <h2>Create Account</h2>
+      <p class="text-muted mb-8">Fill in the details below to register</p>
+
+      <!-- Status message (hidden by default, shown by JS) -->
+      <div id="message" class="alert" role="alert"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="form-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="e.g. johndoe" required autocomplete="username">
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" required autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="At least 6 characters" required minlength="6" autocomplete="new-password">
+        </div>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Create Account</button>
+      </form>
+
+      <p class="text-center text-muted mt-4">
+        Already have an account? <a href="login.html">Sign in</a>
+      </p>
+    </div>
+  </main>
+
+  <script>
+    // If already logged in, no need to register again
+    if (localStorage.getItem('token')) {
+      window.location.href = 'dashboard.html';
+    }
+
+    const form      = document.getElementById('registerForm');
+    const msgEl     = document.getElementById('message');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Helper: shows a success or error message above the form
+    function showMessage(text, type) {
+      msgEl.textContent = text;
+      msgEl.className   = `alert alert-${type} show`;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault(); // stop the page from reloading
+
+      const username = document.getElementById('username').value.trim();
+      const email    = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+
+      // Disable the button while the request is running
+      submitBtn.textContent = 'Creating account…';
+      submitBtn.disabled    = true;
+
+      try {
+        // ── Send POST /api/register ──────────────────────────────
+        // fetch() is the browser's built-in way to call an API.
+        // We send the form data as JSON in the request body.
+        const response = await fetch('/api/register', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ username, email, password })
+        });
+
+        const data = await response.json(); // parse the JSON response
+
+        if (!response.ok) {
+          // response.ok is false when the status code is 4xx or 5xx
+          showMessage(data.error, 'error');
+          return;
+        }
+
+        // ── Save the JWT token in localStorage ───────────────────
+        // The token is like a login ticket — we send it with every
+        // protected request so the server knows who we are.
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user',  JSON.stringify(data.user));
+
+        showMessage('Account created! Redirecting…', 'success');
+        setTimeout(() => window.location.href = 'dashboard.html', 1200);
+
+      } catch (err) {
+        // This runs if the server is down or unreachable
+        showMessage('Could not connect to the server. Try again.', 'error');
+      } finally {
+        submitBtn.textContent = 'Create Account';
+        submitBtn.disabled    = false;
+      }
+    });
+  </script>
+
+</body>
+</html>

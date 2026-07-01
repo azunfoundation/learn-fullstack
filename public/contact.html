@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Contact — LearnStack</title>
+  <meta name="description" content="Send a message to the LearnStack team.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <nav>
+    <a href="index.html" class="nav-brand">⚡ LearnStack</a>
+    <ul class="nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="contact.html">Contact</a></li>
+      <li id="navRegister"><a href="register.html">Register</a></li>
+      <li id="navLogin"><a href="login.html">Login</a></li>
+      <li id="navDashboard" style="display:none"><a href="dashboard.html">Dashboard</a></li>
+      <li id="navAdmin"     style="display:none"><a href="admin.html">Admin</a></li>
+      <li id="navLogout"    style="display:none"><a href="#" onclick="logout(); return false;">Logout</a></li>
+    </ul>
+  </nav>
+
+  <main>
+    <div class="card card-sm">
+      <h2>Contact Us</h2>
+      <p class="text-muted mb-8">Have a question? We'd love to hear from you.</p>
+
+      <div id="message" class="alert" role="alert"></div>
+
+      <form id="contactForm" novalidate>
+        <div class="form-group">
+          <label for="name">Your Name</label>
+          <input type="text" id="name" placeholder="Jane Doe" required>
+        </div>
+        <div class="form-group">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="you@example.com" required>
+        </div>
+        <div class="form-group">
+          <label for="msgText">Message</label>
+          <textarea id="msgText" placeholder="Write your message here…" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary" id="submitBtn">Send Message</button>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    const msgEl     = document.getElementById('message');
+    const submitBtn = document.getElementById('submitBtn');
+    const user      = JSON.parse(localStorage.getItem('user') || 'null');
+
+    // ── Update nav based on login state ─────────────────────────
+    function logout() {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'index.html';
+    }
+
+    if (user) {
+      document.getElementById('navRegister').style.display  = 'none';
+      document.getElementById('navLogin').style.display     = 'none';
+      document.getElementById('navDashboard').style.display = 'list-item';
+      document.getElementById('navLogout').style.display    = 'list-item';
+      if (user.role === 'admin') {
+        document.getElementById('navAdmin').style.display = 'list-item';
+      }
+      // Pre-fill email if the user is logged in
+      document.getElementById('email').value = user.email;
+    }
+
+    function showMessage(text, type) {
+      msgEl.textContent = text;
+      msgEl.className   = `alert alert-${type} show`;
+    }
+
+    document.getElementById('contactForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const name    = document.getElementById('name').value.trim();
+      const email   = document.getElementById('email').value.trim();
+      const message = document.getElementById('msgText').value.trim();
+
+      submitBtn.textContent = 'Sending…';
+      submitBtn.disabled    = true;
+
+      try {
+        // ── Send POST /api/contact ───────────────────────────────
+        const response = await fetch('/api/contact', {
+          method:  'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body:    JSON.stringify({ name, email, message })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          showMessage(data.error, 'error');
+          return;
+        }
+
+        showMessage('Message sent successfully! ✅', 'success');
+        document.getElementById('contactForm').reset();
+        // Re-fill email after form reset if user is logged in
+        if (user) document.getElementById('email').value = user.email;
+
+      } catch (err) {
+        showMessage('Could not send your message. Please try again.', 'error');
+      } finally {
+        submitBtn.textContent = 'Send Message';
+        submitBtn.disabled    = false;
+      }
+    });
+  </script>
+
+</body>
+</html>
